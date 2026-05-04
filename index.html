@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>🟦 CET Mock Test Platform | Professional Edition</title>
+    <link rel="stylesheet" href="index.css">
+</head>
+<body>
+<div class="header">
+    <div class="header-content">
+        <div class="logo"><h1>📘 CET Mock Test Platform</h1></div>
+        <div class="nav">
+            <a id="navHome" class="active">🏠 Home</a>
+            <a id="navCreate">✏️ Create Test</a>
+            <a id="navMyTests">📋 My Tests</a>
+            <button class="theme-toggle" id="themeToggle">🌙 Dark</button>
+        </div>
+    </div>
+</div>
+
+<div class="container" style="max-width: 1280px; margin: 0 auto; padding: 2rem;">
+    <div id="homeSection">
+        <div class="new-hero">
+            <div class="hero-content">
+                <h1>Ace your exams with smart mock tests</h1>
+                <p>Create custom tests, track performance, and master any subject with detailed analytics and explanations.</p>
+                <button id="newGetStartedBtn" class="btn btn-primary" style="padding: 0.8rem 2rem;">✨ Start Creating</button>
+                <div class="hero-stats">
+                    <div class="stat"><div class="stat-number">5+</div><div class="stat-label">Test Categories</div></div>
+                    <div class="stat"><div class="stat-number">100%</div><div class="stat-label">Free & Unlimited</div></div>
+                    <div class="stat"><div class="stat-number">24/7</div><div class="stat-label">Access Anywhere</div></div>
+                </div>
+            </div>
+            <div class="hero-illustration">
+                <div class="emoji-big">📊</div>
+                <h3>Real-time Analytics</h3>
+                <p>View detailed results, explanations, and attempt history.</p>
+            </div>
+        </div>
+        <div class="feature-grid-new">
+            <div class="feature-card-new"><div class="feature-icon-new">📝</div><h3>Custom JSON Tests</h3><p>Create tests by pasting JSON or uploading files with custom questions, optional paragraphs, and explanations.</p></div>
+            <div class="feature-card-new"><div class="feature-icon-new">📈</div><h3>Data Visualisation</h3><p>Embed bar, line, pie charts, and tables inside your paragraphs – fully rendered!</p></div>
+            <div class="feature-card-new"><div class="feature-icon-new">🏷️</div><h3>Smart Categorisation</h3><p>Organise tests into Verbal, Logical, Quants, or Misc. All tests are neatly grouped in tabs.</p></div>
+            <div class="feature-card-new"><div class="feature-icon-new">🔄</div><h3>Multiple Attempts</h3><p>Attempt the same test in separate tabs – each session is independent and tracked.</p></div>
+            <div class="feature-card-new"><div class="feature-icon-new">📊</div><h3>Detailed History</h3><p>Review your past scores, best performances, and question‑wise explanations.</p></div>
+            <div class="feature-card-new"><div class="feature-icon-new">🎨</div><h3>Dark / Light Mode</h3><p>Comfortable testing experience in any lighting condition.</p></div>
+        </div>
+        <div class="cta-section">
+            <h2>Ready to boost your score?</h2>
+            <p>Create your first mock test in under a minute.</p>
+            <div class="cta-buttons">
+                <button id="ctaCreateBtn" class="btn btn-primary">Create New Test</button>
+                <button id="ctaViewBtn" class="btn btn-secondary">View My Tests</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="createTestSection" class="create-test-section">
+        <div class="panel">
+            <h2>📝 Create New Test with Categories & Paragraphs</h2>
+            <div class="form-group">
+                <label>Test Name</label>
+                <input type="text" id="testNameInput" placeholder="e.g., Reading Comprehension Set" value="RC Practice">
+            </div>
+            <div class="form-group">
+                <label>Category</label>
+                <select id="testCategory">
+                    <option value="Verbal Ability">🗣️ Verbal Ability</option>
+                    <option value="Logical Reasoning">🧠 Logical Reasoning</option>
+                    <option value="Quants">📐 Quants</option>
+                    <option value="Misc">📁 Misc</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>JSON Format (questions + optional paragraph + explanation)</label>
+                <textarea id="jsonInput" rows="10" placeholder='[
+  {
+    "paragraph": "[BARGRAPH]\nSales Data\nA: 120\nB: 85\nC: 200",
+    "question": "Which product sold most?",
+    "options": ["A","B","C","D","E"],
+    "correct": 2,
+    "explanation": "C sold 200 units."
+  }
+]'></textarea>
+                <small style="color:var(--text-secondary); display:block; margin-top:5px;">Supports [BARGRAPH], [LINEGRAPH], [PIEGRAPH], [TABLE] in paragraph field. Format: Title then label:value lines.</small>
+            </div>
+            <div class="form-group">
+                <label>Or upload JSON file:</label>
+                <input type="file" id="fileUpload" accept=".json">
+            </div>
+            <button id="generateTestBtn" class="btn btn-primary">🚀 Create Test</button>
+        </div>
+    </div>
+
+    <div id="myTestsSection" style="display: none;">
+        <div class="panel">
+            <h2>📌 My Tests – Select Category</h2>
+            <div class="category-tabs" id="categoryTabs"></div>
+            <div id="tabContentContainer"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const STORAGE_KEY = 'cet_mock_tests_v3';
+    const OLD_KEY = 'cet_mock_tests_v2';
+    const ATTEMPTS_KEY = 'cet_test_attempts';
+
+    function getAllTests() {
+        let raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+            try { return JSON.parse(raw); } catch(e) { return []; }
+        }
+        const oldRaw = localStorage.getItem(OLD_KEY);
+        if (oldRaw) {
+            try {
+                const old = JSON.parse(oldRaw);
+                if (Array.isArray(old) && old.length) {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(old));
+                    return old;
+                }
+            } catch(e) {}
+        }
+        return [];
+    }
+
+    function getTestById(id) {
+        return getAllTests().find(t => t.id === id);
+    }
+
+    function saveTest(test) {
+        const tests = getAllTests();
+        tests.push(test);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(tests));
+    }
+
+    function deleteTestById(id) {
+        let tests = getAllTests().filter(t => t.id !== id);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(tests));
+        const attempts = getAllAttempts().filter(a => a.testId !== id);
+        localStorage.setItem(ATTEMPTS_KEY, JSON.stringify(attempts));
+    }
+
+    function getAllAttempts() {
+        const raw = localStorage.getItem(ATTEMPTS_KEY);
+        return raw ? JSON.parse(raw) : [];
+    }
+
+    function getAttemptsForTest(testId) {
+        return getAllAttempts().filter(a => a.testId === testId);
+    }
+
+    function generateTestId() {
+        return 'test_' + Date.now() + '_' + Math.random().toString(36).substr(2, 8);
+    }
+
+    function showToast(message, type = 'success', title = '') {
+        const container = document.getElementById('toastContainer') || (() => {
+            const div = document.createElement('div');
+            div.id = 'toastContainer';
+            div.className = 'toast-container';
+            document.body.appendChild(div);
+            return div;
+        })();
+        const icons = { success: '✅', error: '❌', info: 'ℹ️', warning: '⚠️' };
+        const titles = { success: 'Success!', error: 'Error!', info: 'Info', warning: 'Warning!' };
+        const toast = document.createElement('div');
+        toast.className = `toast ${type}`;
+        toast.innerHTML = `<div class="toast-icon">${icons[type]}</div><div class="toast-content"><div class="toast-title">${title || titles[type]}</div><div class="toast-message">${message}</div></div>`;
+        container.appendChild(toast);
+        setTimeout(() => {
+        toast.classList.add("hide");
+
+        setTimeout(() => {
+            toast.remove();
+        }, 300);
+        }, 3500);
+    }
+
+    function showConfirmModal(message, onConfirm, onCancel = null) {
+        const modal = document.createElement('div');
+        modal.className = 'confirmation-modal';
+        modal.innerHTML = `
+            <div class="confirmation-card">
+                <h3>⚠️ Confirm</h3>
+                <p>${escapeHtml(message)}</p>
+                <div class="confirmation-buttons">
+                    <button class="btn btn-secondary" id="modalCancel">Cancel</button>
+                    <button class="btn btn-danger" id="modalConfirm">Confirm</button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(modal);
+        document.getElementById('modalCancel').addEventListener('click', () => { modal.remove(); if(onCancel) onCancel(); });
+        document.getElementById('modalConfirm').addEventListener('click', () => { modal.remove(); onConfirm(); });
+    }
+
+    function showHistoryModal(testId) {
+    const test = getTestById(testId);
+    if (!test) return;
+    const attempts = getAttemptsForTest(testId);
+    if (!attempts.length) {
+        showToast('No attempts yet.', 'info');
+        return;
+    }
+    const modal = document.createElement('div');
+    modal.className = 'history-modal';
+    modal.innerHTML = `
+        <div class="history-card">
+            <div class="history-header">
+                <h3>📊 ${escapeHtml(test.name)}</h3>
+                <button class="history-close" id="closeHistoryBtn">&times;</button>
+            </div>
+            <div class="history-list">
+                ${attempts.map((a, i) => `
+                    <div class="attempt-item">
+                        <div class="attempt-header">
+                            <span class="attempt-number">Attempt #${attempts.length - i}</span>
+                            <span class="attempt-date">${new Date(a.date).toLocaleString()}</span>
+                        </div>
+                        <div class="attempt-score">
+                            Score: <span>${a.score}/${a.total}</span>
+                        </div>
+                        <div class="attempt-percentage">
+                            ${a.percentage}% • ${a.percentage >= 70 ? '🎉 Excellent' : (a.percentage >= 40 ? '📈 Good' : '📚 Keep Practicing')}
+                        </div>
+                    </div>
+                `).join('')}
+            </div>
+            <div class="history-footer">
+                <button class="btn btn-secondary" id="closeFooterBtn">Close</button>
+            </div>
+        </div>
+    `;
+    document.body.appendChild(modal);
+    const closeModal = () => modal.remove();
+    document.getElementById('closeHistoryBtn')?.addEventListener('click', closeModal);
+    document.getElementById('closeFooterBtn')?.addEventListener('click', closeModal);
+}
+
+    function validateJSONStructure(data) {
+        if (!Array.isArray(data)) return { valid: false, error: "Must be an array." };
+        if (!data.length) return { valid: false, error: "At least one question required." };
+        for (let i=0; i<data.length; i++) {
+            const q = data[i];
+            if (!q.question || typeof q.question !== 'string') return { valid: false, error: `Q${i+1}: missing question` };
+            if (!Array.isArray(q.options) || q.options.length !== 5) return { valid: false, error: `Q${i+1}: need 5 options` };
+            if (typeof q.correct !== 'number' || q.correct<0 || q.correct>4) return { valid: false, error: `Q${i+1}: correct 0-4` };
+            if (!q.explanation || typeof q.explanation !== 'string') return { valid: false, error: `Q${i+1}: missing explanation` };
+            if (q.hasOwnProperty('paragraph') && typeof q.paragraph !== 'string') return { valid: false, error: `Q${i+1}: paragraph must be string` };
+        }
+        return { valid: true };
+    }
+
+    const homeSection = document.getElementById('homeSection');
+    const createSection = document.getElementById('createTestSection');
+    const myTestsSection = document.getElementById('myTestsSection');
+    const testNameInput = document.getElementById('testNameInput');
+    const testCategory = document.getElementById('testCategory');
+    const jsonInput = document.getElementById('jsonInput');
+    const fileUpload = document.getElementById('fileUpload');
+    const generateBtn = document.getElementById('generateTestBtn');
+
+    function setActiveNav(active) {
+        document.querySelectorAll('.nav a').forEach(a => a.classList.remove('active'));
+        if (active === 'home') document.getElementById('navHome').classList.add('active');
+        if (active === 'create') document.getElementById('navCreate').classList.add('active');
+        if (active === 'mytests') document.getElementById('navMyTests').classList.add('active');
+    }
+
+    function showHome() { homeSection.style.display = 'block'; createSection.classList.remove('active'); myTestsSection.style.display = 'none'; setActiveNav('home'); }
+    function showCreate() { homeSection.style.display = 'none'; createSection.classList.add('active'); myTestsSection.style.display = 'none'; setActiveNav('create'); }
+    function showMyTests() { homeSection.style.display = 'none'; createSection.classList.remove('active'); myTestsSection.style.display = 'block'; renderCategoryTabs(); setActiveNav('mytests'); }
+
+    document.getElementById('navHome').addEventListener('click', showHome);
+    document.getElementById('navCreate').addEventListener('click', showCreate);
+    document.getElementById('navMyTests').addEventListener('click', showMyTests);
+    document.getElementById('newGetStartedBtn').addEventListener('click', showCreate);
+    document.getElementById('ctaCreateBtn').addEventListener('click', showCreate);
+    document.getElementById('ctaViewBtn').addEventListener('click', showMyTests);
+
+    function getCategoryBadge(cat) {
+        if (cat === 'Verbal Ability') return 'verbal';
+        if (cat === 'Logical Reasoning') return 'logical';
+        if (cat === 'Quants') return 'quants';
+        return 'misc';
+    }
+
+    function renderTestsForCategory(category) {
+        const tests = getAllTests().filter(t => (t.category || 'Misc') === category);
+        const container = document.getElementById(`tab-${category.replace(/\s/g, '')}`);
+        if (!container) return;
+        if (!tests.length) { container.innerHTML = `<div class="empty-state">📭 No tests in ${category} yet.</div>`; return; }
+        let html = `<div class="tests-grid">`;
+        tests.forEach(test => {
+            const attempts = getAttemptsForTest(test.id);
+            const best = attempts.length ? Math.max(...attempts.map(a => parseFloat(a.percentage))) : 0;
+            html += `<div class="test-card"><div class="test-info"><h3>📄 ${escapeHtml(test.name)}</h3><div class="test-marks">${attempts.length ? `🏆 Best: ${best}% | ${attempts.length} attempts` : '⚡ Not attempted'}</div><small>${test.questions.length} questions</small></div><div class="test-actions"><button class="btn btn-primary attempt-btn" data-id="${test.id}">🔄 Attempt</button><button class="btn btn-secondary history-btn" data-id="${test.id}">📈 History</button><button class="btn btn-danger delete-btn" data-id="${test.id}">🗑 Delete</button></div></div>`;
+        });
+        html += `</div>`;
+        container.innerHTML = html;
+        container.querySelectorAll('.attempt-btn').forEach(btn => btn.addEventListener('click', () => window.open(`./test.html?id=${btn.dataset.id}`, '_blank')));
+        container.querySelectorAll('.history-btn').forEach(btn => btn.addEventListener('click', () => showHistoryModal(btn.dataset.id)));
+        container.querySelectorAll('.delete-btn').forEach(btn => btn.addEventListener('click', () => {
+            showConfirmModal(`Delete test "${escapeHtml(getTestById(btn.dataset.id)?.name)}" permanently?`, () => {
+                deleteTestById(btn.dataset.id);
+                renderCategoryTabs();
+                showToast('Test deleted', 'success');
+            });
+        }));
+    }
+
+    function renderCategoryTabs() {
+        const categories = ['Verbal Ability', 'Logical Reasoning', 'Quants', 'Misc'];
+        const tabContainer = document.getElementById('categoryTabs');
+        const contentContainer = document.getElementById('tabContentContainer');
+        tabContainer.innerHTML = '';
+        contentContainer.innerHTML = '';
+        categories.forEach((cat, idx) => {
+            const btn = document.createElement('button');
+            btn.className = 'tab-btn' + (idx === 0 ? ' active' : '');
+            btn.textContent = cat === 'Verbal Ability' ? '🗣️ Verbal' : cat === 'Logical Reasoning' ? '🧠 Logical' : cat === 'Quants' ? '📐 Quants' : '📁 Misc';
+            btn.dataset.cat = cat;
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                document.querySelectorAll('.tab-content').forEach(tc => tc.classList.remove('active'));
+                document.getElementById(`content-${cat.replace(/\s/g, '')}`).classList.add('active');
+            });
+            tabContainer.appendChild(btn);
+            const contentDiv = document.createElement('div');
+            contentDiv.id = `content-${cat.replace(/\s/g, '')}`;
+            contentDiv.className = 'tab-content' + (idx === 0 ? ' active' : '');
+            contentDiv.innerHTML = `<div class="category-header"><span class="category-badge ${getCategoryBadge(cat)}">${cat}</span><span id="count-${cat.replace(/\s/g, '')}"></span></div><div id="tab-${cat.replace(/\s/g, '')}"></div>`;
+            contentContainer.appendChild(contentDiv);
+            renderTestsForCategory(cat);
+            const count = getAllTests().filter(t => (t.category || 'Misc') === cat).length;
+            const span = document.getElementById(`count-${cat.replace(/\s/g, '')}`);
+            if (span) span.innerText = `${count} test(s)`;
+        });
+    }
+
+    fileUpload.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => { jsonInput.value = ev.target.result; showToast('File loaded', 'success'); };
+        reader.readAsText(file);
+    });
+
+    generateBtn.addEventListener('click', () => {
+        const name = testNameInput.value.trim();
+        const cat = testCategory.value;
+        const raw = jsonInput.value.trim();
+        if (!name) { showToast('Test name required', 'error'); return; }
+        if (!raw) { showToast('JSON required', 'error'); return; }
+        let parsed;
+        try { parsed = JSON.parse(raw); } catch(e) { showToast('Invalid JSON', 'error'); return; }
+        const validation = validateJSONStructure(parsed);
+        if (!validation.valid) { showToast(validation.error, 'error'); return; }
+        const id = generateTestId();
+        saveTest({ id, name, category: cat, questions: parsed, createdAt: new Date().toISOString() });
+        showToast(`Test "${name}" created in ${cat}`, 'success');
+        testNameInput.value = 'RC Practice';
+        jsonInput.value = '';
+        fileUpload.value = '';
+        if (myTestsSection.style.display === 'block') renderCategoryTabs();
+    });
+
+    function escapeHtml(str) { return String(str).replace(/[&<>]/g, m => m === '&' ? '&amp;' : (m === '<' ? '&lt;' : '&gt;')); }
+
+    if (!jsonInput.value) {
+        jsonInput.value = `[
+  {
+    "paragraph": "[BARGRAPH]\\nSales in 2024\\nProduct A: 120\\nProduct B: 85\\nProduct C: 200\\nProduct D: 45",
+    "question": "Best selling product?",
+    "options": ["A","B","C","D","E"],
+    "correct": 2,
+    "explanation": "Product C sold 200 units."
+  }
+]`;
+    }
+
+    const themeToggle = document.getElementById('themeToggle');
+    if (localStorage.getItem('theme') === 'dark') { document.body.classList.add('dark'); themeToggle.textContent = '☀️ Light'; }
+    themeToggle.addEventListener('click', () => {
+        document.body.classList.toggle('dark');
+        const isDark = document.body.classList.contains('dark');
+        localStorage.setItem('theme', isDark ? 'dark' : 'light');
+        themeToggle.textContent = isDark ? '☀️ Light' : '🌙 Dark';
+        showToast(`${isDark ? 'Dark' : 'Light'} mode`, 'info');
+    });
+    showHome();
+</script>
+</body>
+</html>
